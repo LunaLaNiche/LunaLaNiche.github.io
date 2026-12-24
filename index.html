@@ -114,6 +114,41 @@
     #procedures .attention { margin: 14px 0; padding: 8px 16px; border-radius: 12px; border-left: 6px solid #9a6500; background: #fff4d6; }
     #procedures .attention h3 { margin-top: 8px; }
     #procedures .aucun, #procedures .note-manquant { margin-top: 20px; padding: 14px 18px; border-radius: 14px; border-left: 6px solid #1B6FB8; background: #e8f1fa; font-size: 18px; line-height: 1.45; }
+
+    /* ---------- Portions ---------- */
+    .barre .onglets { flex-wrap: wrap; }
+    #portions { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #f5f8fb; color: #1c2b39; }
+    #portions .page { max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; }
+    #portions .tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    #portions h1 { font-size: 28px; margin: 4px 0; }
+    #portions h3 { font-size: 18px; margin: 18px 0 8px; }
+    #portions .petit { font-size: 15px; line-height: 1.4; color: #5a6b7b; margin: 10px 0; }
+    #portions .lien { min-height: 48px; border: 0; background: none; color: #1B6FB8; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+    #portions .champ { margin: 12px 0; }
+    #portions .titre { display: block; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    #portions .options { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    #portions .option { min-width: 52px; min-height: 48px; padding: 0 16px; border: 2px solid #1B6FB8; border-radius: 24px; background: #fff; color: #1B6FB8; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+    #portions .option.actif { background: #1B6FB8; color: #fff; }
+    #portions input { width: 130px; box-sizing: border-box; min-height: 52px; padding: 0 16px; border: 2px solid #8fa3b5; border-radius: 12px; background: #fff; color: #1c2b39; font: inherit; font-size: 22px; font-weight: 600; }
+    #portions input::placeholder { color: #6b7b8a; font-weight: 400; font-size: 18px; }
+    #portions input:focus { outline: 3px solid #b9d6f0; border-color: #1B6FB8; }
+    #portions .suffixe { font-size: 17px; color: #3a4a5a; }
+    #portions .resultat { margin: 18px 0; padding: 16px 18px; border-radius: 14px; border-left: 8px solid #2e7d32; background: #e8f5e9; }
+    #portions .resultat.vide { border-left-color: #1B6FB8; background: #e8f1fa; }
+    #portions .resultat.avis { border-left-color: #9a6500; background: #fff4d6; }
+    #portions .resultat .grand { font-size: 30px; font-weight: 800; line-height: 1.2; }
+    #portions .resultat .sous { font-size: 21px; font-weight: 600; margin-top: 4px; }
+    #portions .resultat p { font-size: 17px; line-height: 1.4; margin: 10px 0 0; }
+    #portions .plus { margin: 14px 0; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 0 16px; }
+    #portions .plus[open] { padding-bottom: 14px; }
+    #portions .plus summary { min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 700; color: #1B6FB8; cursor: pointer; }
+    #portions .plus summary::before { content: '▸'; margin-right: 10px; }
+    #portions .plus[open] summary::before { content: '▾'; }
+    #portions .defile { overflow-x: auto; }
+    #portions table { border-collapse: collapse; font-size: 16px; min-width: 100%; }
+    #portions th, #portions td { border: 1px solid #d3dde7; padding: 8px 10px; text-align: center; white-space: nowrap; }
+    #portions th { background: #e8f1fa; }
+    #portions tr > th:first-child { position: sticky; left: 0; }
   </style>
 </head>
 <body>
@@ -124,6 +159,7 @@
       <button type="button" class="onglet actif" id="onglet-luna" role="tab" aria-selected="true">💬 Luna</button>
       <button type="button" class="onglet" id="onglet-formation" role="tab" aria-selected="false">🎓 Formation</button>
       <button type="button" class="onglet" id="onglet-procedures" role="tab" aria-selected="false">📋 Procédures</button>
+      <button type="button" class="onglet" id="onglet-portions" role="tab" aria-selected="false">🥣 Portions</button>
     </div>
     <div class="actions" id="actions-luna">
       <button type="button" id="scanner">📷 Scanner</button>
@@ -133,6 +169,7 @@
   <div id="luna"></div>
   <section id="formation" class="cache" aria-label="Formation"><div class="page" id="formation-contenu"></div></section>
   <section id="procedures" class="cache" aria-label="Procédures"><div class="page" id="procedures-contenu"></div></section>
+  <section id="portions" class="cache" aria-label="Portions"><div class="page" id="portions-contenu"></div></section>
 
   <div id="scan" role="dialog" aria-modal="true" aria-label="Scanner un code-barres">
     <div class="video">
@@ -392,6 +429,9 @@
       var onglets = { luna: [ongletLuna, luna], formation: [ongletFormation, formation] };
       var ongletProc = document.getElementById('onglet-procedures'), proc = document.getElementById('procedures');
       if (ongletProc && proc) onglets.procedures = [ongletProc, proc];
+      // Onglet « Portions » : même principe.
+      var ongletPort = document.getElementById('onglet-portions'), port = document.getElementById('portions');
+      if (ongletPort && port) onglets.portions = [ongletPort, port];
 
       function montrer(quoi) {
         Object.keys(onglets).forEach(function (k) {
@@ -667,6 +707,242 @@
         aucun.textContent = 'Aucune procédure trouvée pour « ' + rech.value.trim() + ' ». Demande à la personne responsable sur le plancher.';
         aucun.classList.toggle('cache', trouves.length > 0);
       });
+    })();
+  </script>
+
+  <!-- Onglet « Portions » : calculatrice de croquettes et portions de cru. Rien n'est enregistré ni envoyé.
+       ATTENTION, même calcul à 3 endroits : la calculatrice du site, les fonctions de Luna dans Voiceflow
+       (« Portion croquettes (calculateur boutique) », « Portion crue chien (tableau boutique) ») et ici.
+       Si une formule change, changer les trois. Vérification : node formation/test-portions.mjs -->
+  <script type="text/javascript">
+    (function () {
+      var zone = document.getElementById('portions-contenu');
+      if (!zone) return;
+
+      // <calcul>
+      var LB = 0.45359237;
+      // Croquettes : mêmes facteurs que la calculatrice du site et Luna.
+      var P = { facteur: { chien: 1.089, chat: 1.035 }, actif: 1.2, kcalParG: 3.6, tasseG: 110 };
+      var FRACS = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']];
+      // Perte de poids (bas = true) : jamais arrondi vers le haut.
+      function tasses(c, bas) {
+        if (c < 0.2 || (bas && c < 0.25)) return 'moins de ¼ tasse';
+        var entier = Math.floor(c), reste = c - entier, m = null;
+        FRACS.forEach(function (f) {
+          if (bas && f[0] > reste + 1e-9) return;
+          if (!m || Math.abs(reste - f[0]) < Math.abs(reste - m[0])) m = f;
+        });
+        var w = entier + (m[0] === 1 ? 1 : 0), q = entier + m[0];
+        return (w > 0 ? String(w) : '') + (w > 0 && m[1] ? ' ' : '') + m[1] + (q > 1 ? ' tasses' : ' tasse');
+      }
+      // o : { espece, kg, actif, perte, kcalKg, kcalTasse, sacKg }
+      function croquettes(o) {
+        var besoin = P.facteur[o.espece] * 70 * Math.pow(o.kg, 0.75) * (o.actif ? P.actif : 1);
+        var parG = P.kcalParG, tg = P.tasseG, utilise = false, tasseReelle = false;
+        if (o.kcalKg >= 2000 && o.kcalKg <= 6000) { parG = o.kcalKg / 1000; utilise = true; }
+        if (o.kcalTasse) {
+          if (utilise) { var g1 = o.kcalTasse / parG; if (g1 >= 40 && g1 <= 250) { tg = g1; tasseReelle = true; } }
+          else if (o.kcalTasse / tg >= 2 && o.kcalTasse / tg <= 6) { parG = o.kcalTasse / tg; utilise = true; }
+        }
+        var g = besoin / parG;
+        return { g: g, tasses: tasses(g / tg, o.perte), kcal: besoin, tasseG: tg, tasseReelle: tasseReelle, kcalUtilise: utilise,
+          kcalBizarre: !!((o.kcalKg || o.kcalTasse) && !utilise) || !!(o.kcalKg && o.kcalTasse && !tasseReelle),
+          jours: o.sacKg ? Math.floor(o.sacKg * 1000 / g) : null };
+      }
+      // Cru chien : tableau de la boutique = poids (lb) × 454 g × %. Pourcentages en dixièmes (25 = 2,5 %).
+      var CHIOT = { 2: 100, 3: 90, 4: 80, 5: 70, 6: 60, 7: 50, 8: 40, 9: 40, 10: 35, 11: 35, 12: 30 };
+      var ADULTE = { actif: 30, modere: 25, senior: 20, peu: 20 };
+      function cruChien(lb, p10) { return Math.floor(lb * 454 * p10 / 1000 + 0.5 + 1e-9); }
+      // Cru chat : guide Big Country Raw. [lb min, lb max, g min, g max, tasses]
+      var CRU_CHAT = {
+        chaton: [[2, 4, 59, 118, '¼ à ⅓'], [4, 6, 118, 177, '⅓ à ¾'], [6, 9, 177, 266, '¾ à 1 ⅛'], [9, 11, 266, 325, '1 ⅛ à 1 ⅓'], [11, 13, 325, 384, '1 ⅓ à 1 ⅔'], [13, 15, 384, 443, '1 ⅔ à 1 ¾'], [15, 20, 443, 590, '1 ¾ à 2 ½']],
+        entretien: [[2, 4, 18, 36, '1 à 2 c. à soupe'], [4, 6, 36, 54, '2 c. à soupe à ¼'], [6, 9, 54, 82, '¼ à ⅓'], [9, 11, 82, 100, '⅓ à ½'], [11, 13, 100, 118, '½ à ⅔'], [13, 15, 118, 136, '⅔ à ¾'], [15, 20, 136, 182, '¾ à ⅞']],
+        actif: [[2, 4, 27, 54, '⅛ à ¼'], [4, 6, 54, 82, '¼ à ⅓'], [6, 9, 82, 123, '⅓ à ½'], [9, 11, 123, 150, '½ à ⅔'], [11, 13, 150, 177, '⅔ à ¾'], [13, 15, 177, 204, '¾ à 1'], [15, 20, 204, 272, '1 à 1 ⅛']]
+      };
+      // Entre les deux poids d'une ligne, on place le chat au prorata (11 lb à l'entretien = 100 g).
+      function cruChat(lb, type) {
+        var l = CRU_CHAT[type].filter(function (r) { return lb >= r[0] - 1e-9 && lb <= r[1] + 1e-9; })[0];
+        return l ? { g: Math.round(l[2] + (l[3] - l[2]) * (lb - l[0]) / (l[1] - l[0])), ligne: l } : null;
+      }
+      function nombre(s) {
+        var t = String(s || '').replace(/\s/g, '').replace(',', '.');
+        return /^\d*\.?\d+$|^\d+\.$/.test(t) && parseFloat(t) > 0 ? parseFloat(t) : null;
+      }
+      // </calcul>
+
+      function fmt(x, d) { return Number(x).toLocaleString('fr-CA', { maximumFractionDigits: d || 0 }); }
+      function el(tag, cls, texte) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (texte != null) e.textContent = texte;
+        return e;
+      }
+
+      var DEPART = { type: 'croquettes', espece: 'chien', poids: '', unite: 'lb', stade: 'sterilise', perte: 'non', kcalKg: '', kcalTasse: '', sac: '', uniteSac: 'lb', vie: 'adulte', mois: '4', niveau: 'modere', chat: 'entretien' };
+      var e = {}, champs, resultat, tableau;
+      function remettre() { Object.keys(DEPART).forEach(function (k) { e[k] = DEPART[k]; }); }
+
+      // Une rangée de boutons : un seul choix actif.
+      function choix(titre, cle, options) {
+        var b = el('div', 'champ');
+        b.appendChild(el('div', 'titre', titre));
+        var r = el('div', 'options');
+        r.setAttribute('role', 'group'); r.setAttribute('aria-label', titre);
+        options.forEach(function (o) {
+          var x = el('button', 'option' + (e[cle] === o[0] ? ' actif' : ''), o[1]);
+          x.type = 'button'; x.setAttribute('aria-pressed', String(e[cle] === o[0]));
+          x.addEventListener('click', function () {
+            // Le sens du poids change (actuel ou idéal, chien ou chat) : on le redemande.
+            if (e[cle] !== o[0] && (cle === 'espece' || cle === 'perte' || (cle === 'chat' && (e.chat === 'chaton' || o[0] === 'chaton')))) e.poids = '';
+            e[cle] = o[0]; dessiner();
+          });
+          r.appendChild(x);
+        });
+        b.appendChild(r);
+        return b;
+      }
+      function saisie(titre, cle, exemple, cleUnite, suffixe) {
+        var b = el('div', 'champ');
+        var lab = el('label', 'titre', titre); lab.htmlFor = 'portion-' + cle; b.appendChild(lab);
+        var r = el('div', 'options');
+        var i = el('input'); i.id = 'portion-' + cle; i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = exemple; i.value = e[cle];
+        i.addEventListener('input', function () { e[cle] = i.value; calculer(); });
+        // « OK » du clavier : on ferme le clavier et on montre la réponse.
+        i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); });
+        i.addEventListener('change', function () { setTimeout(function () { resultat.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50); });
+        r.appendChild(i);
+        if (suffixe) r.appendChild(el('span', 'suffixe', suffixe));
+        if (cleUnite) ['lb', 'kg'].forEach(function (u) {
+          var x = el('button', 'option' + (e[cleUnite] === u ? ' actif' : ''), u);
+          x.type = 'button'; x.setAttribute('aria-pressed', String(e[cleUnite] === u));
+          x.addEventListener('click', function () { e[cleUnite] = u; dessiner(); });
+          r.appendChild(x);
+        });
+        b.appendChild(r);
+        return b;
+      }
+
+      function dessiner() {
+        var ouvert = !!champs.querySelector('details[open]');
+        champs.innerHTML = '';
+        champs.appendChild(choix('Nourriture', 'type', [['croquettes', 'Croquettes'], ['cru', 'Cru']]));
+        champs.appendChild(choix('Animal', 'espece', [['chien', '🐶 Chien'], ['chat', '🐱 Chat']]));
+        var chat = e.espece === 'chat';
+        if (e.type === 'croquettes') {
+          champs.appendChild(choix('Situation', 'stade', [['sterilise', 'Stérilisé'], ['entier', 'Non stérilisé ou très actif'], ['inconnu', 'Je ne sais pas'], ['jeune', chat ? 'Chaton' : 'Chiot'], ['gestante', 'Gestante ou allaitante']]));
+          if (e.stade !== 'jeune' && e.stade !== 'gestante') {
+            champs.appendChild(choix('Doit perdre du poids?', 'perte', [['non', 'Non'], ['oui', 'Oui']]));
+            champs.appendChild(saisie(e.perte === 'oui' ? 'Poids IDÉAL (pas le poids actuel)' : 'Poids', 'poids', chat ? 'ex. 10' : 'ex. 50', 'unite'));
+            var d = el('details', 'plus'); d.open = ouvert;
+            d.appendChild(el('summary', null, 'Plus de précision : calories et sac (facultatif)'));
+            d.appendChild(el('p', 'petit', 'Les calories sont écrites sur le sac ou sur la fiche du produit.'));
+            d.appendChild(saisie('Calories par kg', 'kcalKg', 'ex. 3718', null, 'kcal/kg'));
+            d.appendChild(saisie('Calories par tasse', 'kcalTasse', 'ex. 387', null, 'kcal/tasse'));
+            d.appendChild(saisie('Format du sac', 'sac', 'ex. 25', 'uniteSac'));
+            champs.appendChild(d);
+          }
+        } else if (chat) {
+          champs.appendChild(choix('Situation', 'chat', [['entretien', 'Adulte stérilisé'], ['actif', 'Adulte actif ou non stérilisé'], ['chaton', 'Chaton (jusqu\'à 10 mois)']]));
+          champs.appendChild(saisie(e.chat === 'chaton' ? 'Poids ACTUEL du chaton' : 'Poids IDÉAL du chat', 'poids', 'ex. 10', 'unite'));
+        } else {
+          champs.appendChild(choix('Âge', 'vie', [['adulte', 'Adulte'], ['chiot', 'Chiot (2 à 12 mois)']]));
+          if (e.vie === 'chiot') champs.appendChild(choix('Âge du chiot, en mois', 'mois', Object.keys(CHIOT).map(function (m) { return [m, m]; })));
+          else champs.appendChild(choix('Niveau', 'niveau', [['actif', 'Actif (3 %)'], ['modere', 'Modéré (2,5 %)'], ['senior', 'Senior (2 %)'], ['peu', 'Peu actif (2 %)']]));
+          champs.appendChild(saisie(e.vie === 'chiot' ? 'Poids actuel' : 'Poids', 'poids', 'ex. 40', 'unite'));
+        }
+        calculer();
+        dessinerTableau();
+      }
+
+      function montrer(grand, sous, lignes, cls) {
+        resultat.innerHTML = '';
+        resultat.className = 'resultat' + (cls ? ' ' + cls : '');
+        if (grand) resultat.appendChild(el('div', 'grand', grand));
+        if (sous) resultat.appendChild(el('div', 'sous', sous));
+        (lignes || []).filter(Boolean).forEach(function (t) { resultat.appendChild(el('p', null, t)); });
+      }
+
+      function calculer() {
+        var v = nombre(e.poids), chat = e.espece === 'chat';
+        var kg = v ? (e.unite === 'lb' ? v * LB : v) : null, lb = v ? (e.unite === 'lb' ? v : v / LB) : null;
+        if (e.type === 'croquettes' && (e.stade === 'jeune' || e.stade === 'gestante')) {
+          return montrer(null, 'Pas d\'estimation dans ce cas', [e.stade === 'jeune'
+            ? 'Un ' + (chat ? 'chaton' : 'chiot') + ' en croissance mange beaucoup plus qu\'un adulte et sa portion change chaque mois.'
+            : 'Les besoins d\'une femelle gestante ou qui allaite sont beaucoup plus élevés et changent chaque semaine.',
+            'On suit le guide du sac, avec l\'aide d\'un membre expérimenté de l\'équipe ou du vétérinaire.'], 'avis');
+        }
+        if (!v) return montrer(null, e.poids.trim() ? 'Vérifie le poids : écris seulement un nombre.' : 'Entre le poids pour voir la portion.', [], 'vide');
+
+        if (e.type === 'croquettes') {
+          var perte = e.perte === 'oui', sac = nombre(e.sac);
+          var r = croquettes({ espece: e.espece, kg: kg, actif: e.stade === 'entier', perte: perte, kcalKg: nombre(e.kcalKg), kcalTasse: nombre(e.kcalTasse), sacKg: sac ? (e.uniteSac === 'lb' ? sac * LB : sac) : null });
+          var t = (r.tasses.indexOf('moins') === 0 ? '' : 'environ ') + r.tasses, g = fmt(r.g) + ' g';
+          return montrer(perte ? g + ' par jour' : t.charAt(0).toUpperCase() + t.slice(1) + ' par jour', perte ? 'soit ' + t : 'soit ' + g, [
+            r.jours !== null ? 'Un sac de ' + fmt(sac, 2) + ' ' + e.uniteSac + ' dure environ ' + r.jours + (r.jours > 1 ? ' jours' : ' jour') + (r.jours >= 14 ? ' (environ ' + fmt(r.jours / 7) + ' semaines)' : '') + '.' : null,
+            perte ? 'Perte de poids : calculé sur le poids idéal. Les tasses sont arrondies vers le bas. Il vaut mieux peser la portion.' : null,
+            e.stade === 'inconnu' ? 'Calculé pour un adulte stérilisé. S\'il ne l\'est pas ou s\'il est très actif, c\'est environ 20 % de plus.' : null,
+            r.kcalBizarre ? '⚠ Les calories entrées semblent inhabituelles : vérifie les chiffres sur le sac.' : null,
+            r.kcalUtilise ? null : 'Estimation pour une croquette moyenne (3 600 kcal/kg). Ajoute les calories du sac pour plus de précision.',
+            (chat ? kg < 1.5 : kg < 2) || kg > 90 || (chat && kg > 15) ? '⚠ Ce poids est inhabituel pour un ' + e.espece + ' : vérifie lb ou kg.' : null,
+            'Point de départ à ajuster selon la silhouette. La portion peut être plus petite que celle du guide du sac.']);
+        }
+        if (chat) {
+          var c = cruChat(lb, e.chat), repas = e.chat === 'chaton' ? 3 : 2;
+          if (!c) return montrer(null, 'Hors du guide (2 à 20 lb)', ['Vérifie le poids, ou demande à un membre expérimenté de l\'équipe.'], 'avis');
+          return montrer('Environ ' + c.g + ' g par jour', 'en ' + repas + ' repas d\'environ ' + Math.round(c.g / repas) + ' g', [
+            'Ligne du guide : ' + c.ligne[0] + ' à ' + c.ligne[1] + ' lb = ' + c.ligne[2] + ' à ' + c.ligne[3] + ' g par jour.',
+            e.chat === 'chaton' ? null : 'Chatte gestante ou qui allaite : nourriture à volonté.',
+            'Point de départ à ajuster selon la silhouette du chat.']);
+        }
+        if (lb < 5 || lb > 110 + 1e-9) return montrer(null, 'Hors du tableau (5 à 110 lb)', ['Vérifie le poids, ou demande à un membre expérimenté de l\'équipe.'], 'avis');
+        var p10 = e.vie === 'chiot' ? CHIOT[e.mois] : ADULTE[e.niveau];
+        montrer('Environ ' + fmt(cruChien(lb, p10)) + ' g par jour', fmt(p10 / 10, 1) + ' % de son poids', [
+          e.vie === 'chiot' ? 'Le pourcentage baisse avec l\'âge : on refait le calcul chaque mois. Ne jamais faire jeûner un chiot.' : 'Femelle gestante : augmenter dans la 2e moitié de la gestation. Allaitante : à volonté. Ne jamais les faire jeûner.',
+          'Point de départ à ajuster selon la condition physique du chien.']);
+      }
+
+      function table(titre, tetes, lignes) {
+        var b = el('div'); b.appendChild(el('h3', null, titre));
+        var defile = el('div', 'defile'), t = el('table'), h = el('tr');
+        tetes.forEach(function (x) { h.appendChild(el('th', null, x)); });
+        t.appendChild(h);
+        lignes.forEach(function (l) { var tr = el('tr'); l.forEach(function (x, i) { tr.appendChild(el(i ? 'td' : 'th', null, x)); }); t.appendChild(tr); });
+        defile.appendChild(t); b.appendChild(defile);
+        return b;
+      }
+      function dessinerTableau() {
+        var ouvert = !!tableau.querySelector('details[open]');
+        tableau.innerHTML = '';
+        if (e.type !== 'cru') return;
+        var d = el('details', 'plus'); d.open = ouvert;
+        if (e.espece === 'chien') {
+          d.appendChild(el('summary', null, 'Voir le tableau complet : cru, chien'));
+          d.appendChild(el('p', 'petit', 'Grammes par jour. Tableau de La Niche à Luna.'));
+          var poids = []; for (var p = 5; p <= 100; p += 5) poids.push(p); poids.push(110);
+          d.appendChild(table('Adulte', ['Poids', 'Actif 3 %', 'Modéré 2,5 %', 'Senior ou peu actif 2 %'], poids.map(function (w) { return [w + ' lb'].concat([30, 25, 20].map(function (x) { return fmt(cruChien(w, x)); })); })));
+          d.appendChild(table('Chiot, selon l\'âge', ['Poids'].concat(Object.keys(CHIOT).map(function (m) { return m + ' mois'; })), poids.map(function (w) { return [w + ' lb'].concat(Object.keys(CHIOT).map(function (m) { return fmt(cruChien(w, CHIOT[m])); })); })));
+        } else {
+          d.appendChild(el('summary', null, 'Voir le tableau complet : cru, chat'));
+          d.appendChild(el('p', 'petit', 'Par jour. Guide de Big Country Raw.'));
+          [['Adulte stérilisé (poids idéal, 2 repas)', 'entretien'], ['Adulte actif ou non stérilisé (poids idéal, 2 repas)', 'actif'], ['Chaton jusqu\'à 10 mois (poids actuel, 3 repas)', 'chaton']].forEach(function (x) {
+            d.appendChild(table(x[0], ['Poids', 'Grammes', 'Tasses'], CRU_CHAT[x[1]].map(function (r) { return [r[0] + ' à ' + r[1] + ' lb', r[2] + ' à ' + r[3], r[4]]; })));
+          });
+        }
+        tableau.appendChild(d);
+      }
+
+      remettre();
+      var tete = el('div', 'tete');
+      tete.appendChild(el('h1', null, '🥣 Portions'));
+      var rec = el('button', 'lien', '↺ Recommencer'); rec.type = 'button';
+      rec.addEventListener('click', function () { remettre(); champs.innerHTML = ''; tableau.innerHTML = ''; dessiner(); });
+      tete.appendChild(rec);
+      zone.appendChild(tete);
+      champs = el('div', 'champs'); resultat = el('div', 'resultat'); tableau = el('div');
+      resultat.setAttribute('aria-live', 'polite');
+      zone.appendChild(champs); zone.appendChild(resultat); zone.appendChild(tableau);
+      zone.appendChild(el('p', 'petit', 'Conserve : suivre le guide de l\'étiquette. Problème de santé : le vétérinaire décide de la portion.'));
+      dessiner();
     })();
   </script>
 

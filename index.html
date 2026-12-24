@@ -33,6 +33,7 @@
     #scan button { min-height: 52px; padding: 0 22px; border: 0; border-radius: 26px; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
     #scan .envoyer { background: #1B6FB8; color: #fff; }
     #scan .fermer { background: #fff; color: #111; }
+    #scan [hidden] { display: none; }
     #scan .message { min-height: 1.2em; font-size: 16px; color: #ffd27a; }
 
     /* ---------- Onglets Luna / Formation ---------- */
@@ -145,6 +146,7 @@
         <input id="saisie" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="ou tape les chiffres du code">
         <button type="button" class="envoyer" id="envoyer">Envoyer</button>
       </div>
+      <button type="button" class="fermer" id="changer" hidden>🔄 Image floue ? Changer de caméra</button>
       <button type="button" class="fermer" id="fermer">Fermer</button>
     </div>
   </div>
@@ -184,7 +186,58 @@
       var aide = document.getElementById('aide');
       var message = document.getElementById('message');
       var saisie = document.getElementById('saisie');
+      var changer = document.getElementById('changer');
       var flux = null, minuterie = null, detecteur = null, actif = false;
+      var tour = 0;          // change à chaque ouverture ou fermeture : une caméra qui arrive trop tard est éteinte
+      var cameras = [];      // caméras arrière, la principale d'abord
+
+      // Plusieurs téléphones ont 3 ou 4 caméras arrière et le navigateur ouvre parfois la mauvaise :
+      // l'ultra grand-angle et le téléobjectif restent flous de près. On choisit la principale, avec mise au
+      // point continue; « Changer de caméra » passe à la suivante et l'appareil retient ce choix.
+      // (Même correctif que le scan de reçus du carnet de livraison.)
+      var CLE_CAMERA = 'luna_scan_camera';
+      function cameraRetenue() { try { return localStorage.getItem(CLE_CAMERA) || ''; } catch (e) { return ''; } }
+      function retenirCamera(id) { try { if (id) localStorage.setItem(CLE_CAMERA, id); else localStorage.removeItem(CLE_CAMERA); } catch (e) {} }
+      function ouvrirFlux(id) {
+        var v = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+        if (id) v.deviceId = { exact: id }; else v.facingMode = { ideal: 'environment' };
+        return navigator.mediaDevices.getUserMedia({ video: v, audio: false });
+      }
+      function eteindre(s) { s.getTracks().forEach(function (t) { t.stop(); }); }
+      function idCamera(s) { var t = s.getVideoTracks()[0]; return (t && t.getSettings && t.getSettings().deviceId) || ''; }
+      // Android nomme les caméras « camera2 0, facing back » : la principale a le plus petit numéro.
+      function camerasArriere() {
+        if (!navigator.mediaDevices.enumerateDevices) return Promise.resolve([]);
+        return navigator.mediaDevices.enumerateDevices().then(function (tous) {
+          return tous.filter(function (d) { return d.kind === 'videoinput' && d.deviceId && /back|rear|arri[eè]re|environment/i.test(d.label); })
+            .map(function (d) { var m = /camera2?\s+(\d+)/i.exec(d.label); return { id: d.deviceId, n: m ? Number(m[1]) : null }; })
+            .sort(function (x, y) { return x.n === null || y.n === null ? 0 : x.n - y.n; });
+        }).catch(function () { return []; });
+      }
+      function demarrerCamera(monTour) {
+        var voulue = cameraRetenue();
+        var premier = voulue
+          ? ouvrirFlux(voulue).catch(function () { retenirCamera(''); voulue = ''; return ouvrirFlux(''); }) // caméra disparue
+          : ouvrirFlux('');
+        return premier.then(function (s) {
+          return camerasArriere().then(function (liste) {
+            if (monTour !== tour) return s;
+            cameras = liste;
+            var principale = liste[0];
+            if (voulue || !principale || principale.n === null || idCamera(s) === principale.id) return s;
+            eteindre(s); // Android n'ouvre qu'une caméra à la fois
+            return ouvrirFlux(principale.id).catch(function () { return ouvrirFlux(''); });
+          });
+        });
+      }
+      function miseAuPoint(s) {
+        try {
+          var t = s.getVideoTracks()[0], peut = t && t.getCapabilities ? t.getCapabilities() : {};
+          if (peut.focusMode && peut.focusMode.indexOf('continuous') !== -1) {
+            t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+          }
+        } catch (e) {}
+      }
 
       // UPC-E (8 chiffres) → UPC-A (12 chiffres), car la boutique enregistre les codes en UPC-A.
       function upcEversA(c) {
@@ -217,6 +270,8 @@
 
       function arreterCamera() {
         actif = false;
+        tour++;
+        changer.hidden = true;
         if (minuterie) { clearTimeout(minuterie); minuterie = null; }
         if (flux) { flux.getTracks().forEach(function (t) { t.stop(); }); flux = null; }
         video.srcObject = null;
@@ -260,7 +315,8 @@
         overlay.classList.add('ouvert');
         saisie.value = '';
         message.textContent = '';
-        aide.textContent = 'Place le code-barres dans le cadre';
+        aide.textContent = 'Place le code-barres dans le cadre, à environ 15 cm';
+        var monTour = ++tour;
 
         if (!('BarcodeDetector' in window)) {
           modeSaisie('Ce navigateur ne lit pas les codes-barres. Tape les chiffres sous le code.');
@@ -277,13 +333,17 @@
             detecteur = new BarcodeDetector({ formats: f.length ? f : formats });
           });
         pret.then(function () {
-          return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+          if (monTour === tour) return demarrerCamera(monTour);
         }).then(function (s) {
-          if (!overlay.classList.contains('ouvert')) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+          if (!s) return;
+          if (monTour !== tour) { eteindre(s); return; } // écran déjà fermé
           flux = s;
+          miseAuPoint(s);
           video.srcObject = s;
-          return video.play().then(function () { actif = true; boucle(); });
+          changer.hidden = cameras.length < 2;
+          return video.play().then(function () { if (monTour === tour) { actif = true; boucle(); } });
         }).catch(function (e) {
+          if (monTour !== tour) return;
           arreterCamera();
           var refus = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
           modeSaisie(refus
@@ -294,6 +354,13 @@
 
       document.getElementById('scanner').addEventListener('click', ouvrir);
       document.getElementById('fermer').addEventListener('click', fermer);
+      changer.addEventListener('click', function () {
+        if (!flux || cameras.length < 2) return;
+        var ids = cameras.map(function (c) { return c.id; });
+        retenirCamera(ids[(ids.indexOf(idCamera(flux)) + 1) % ids.length]);
+        arreterCamera();
+        ouvrir();
+      });
       document.getElementById('envoyer').addEventListener('click', function () {
         // Code tapé : on ne convertit que l'EAN-13 avec 0 initial (8 chiffres peut être EAN-8 ou UPC-E).
         var code = normaliser(saisie.value, '');
